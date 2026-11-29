@@ -46,10 +46,13 @@ receive and install updates over the network.
 ## Software version DID
 
 Send the UDS-style ReadDataByIdentifier request `22 F1 81` (or the
-length-prefixed frame `03 22 F1 81`) over the serial protocol. The positive
-response is `62 F1 81` followed by three binary version bytes in
-major/minor/patch order. The current payload for version `1.0.0` is
-`01 00 00`. Version metadata is provided by `src/swVersion`.
+length-prefixed frame `03 22 F1 81`) over the serial protocol. The positive response is `62 F1 81` followed by six bytes: three binary
+version bytes in major/minor/patch order, then the first three bytes of the
+Git commit hash (the first six hexadecimal characters). For example, the
+version `1.0.0` with commit hash prefix `A1B2C3` returns
+`01 00 00 A1 B2 C3`. The firmware startup log prints the full Git commit ID
+as a `+<commit-id>` suffix; builds with uncommitted changes append `-dirty`.
+Version metadata is provided by `src/swVersion`.
 
 ## Wi-Fi connection
 

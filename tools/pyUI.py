@@ -125,7 +125,7 @@ def has_uds_response(received):
 
 
 RAW_UDS_RESPONSES = (
-    (b"\x62\xF1\x81", 6),
+    (b"\x62\xF1\x81", 9),
     (b"\x71\x01", 4),
     (b"\x50\x02", 2),
     (b"\x74\x20", 4),
