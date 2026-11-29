@@ -12,7 +12,7 @@
 // ============================================================
 
 #if defined(ARDUINO_ARCH_ESP32)
-constexpr uint8_t SERVO_PIN = 4; // ESP32 DevKit D2 GPIO
+constexpr uint8_t SERVO_PIN = 4;
 #else
 constexpr uint8_t SERVO_PIN = D2; // ESP8266 NodeMCU D2 GPIO
 #endif
@@ -37,10 +37,16 @@ constexpr uint16_t SERVO_CLOCKWISE_US = 1550;
 constexpr uint16_t SERVO_ANTICLOCKWISE_US = 1450;
 constexpr uint32_t SERVO_RUN_DURATION_MS = 50;
 #if defined(ARDUINO_ARCH_ESP32)
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+constexpr uint8_t ADC_INPUT_PIN = 1; // ESP32-S3 GPIO1 / ADC1_CH0
+constexpr uint8_t ADC_VOLTAGE_MIN_TARGET = 3;
+constexpr uint8_t ADC_VOLTAGE_MAX_TARGET = 24;
+#else
 constexpr uint8_t ADC_INPUT_PIN = 36; // ESP32 DevKit A0 / VP
 constexpr uint8_t ADC_VOLTAGE_MIN_TARGET = 3;
 constexpr uint8_t ADC_VOLTAGE_MAX_TARGET = 24;
 constexpr uint8_t DAC_OUTPUT_PIN = 25;
+#endif
 #else
 constexpr uint8_t ADC_INPUT_PIN = A0;
 constexpr uint8_t ADC_VOLTAGE_MIN_TARGET = 3;
@@ -73,6 +79,23 @@ constexpr uint16_t ADC_FULL_SCALE_PHYSICAL_MV = 33000;
 #else
 constexpr uint16_t ADC_FULL_SCALE_INPUT_MV = 1023;
 constexpr uint16_t ADC_FULL_SCALE_PHYSICAL_MV = 33000;
+
+constexpr AdcCalibrationPoint ADC_CALIBRATION_TABLE[] = {
+    {0, 0},
+    {240>> 2, 3300},
+    {409>> 2, 4700},
+    {815>> 2, 8230},
+    {1120>> 2, 10730},
+    {1194>> 2, 11340},  
+    {1412>> 2, 13180},
+    {1530>> 2, 14150},
+    {1709>> 2, 15600},
+    {2014>> 2, 18220},
+    {2336>> 2, 20000},
+    {2813>> 2, 24800},
+    {4095>> 2, 33000},
+};
+
 #endif
 constexpr uint8_t ADC_WINDOW_SIZE = 4U; // number of samples for moving average
 
@@ -157,7 +180,6 @@ uint32_t ReadMeasuredVoltageMv()
     if (averagedRaw >= ADC_FULL_SCALE_INPUT_MV)
         return ADC_FULL_SCALE_PHYSICAL_MV;
 
-#if defined(ARDUINO_ARCH_ESP32)
     for (size_t i = 1; i < sizeof(ADC_CALIBRATION_TABLE) / sizeof(ADC_CALIBRATION_TABLE[0]); ++i)
     {
         const AdcCalibrationPoint &lower = ADC_CALIBRATION_TABLE[i - 1];
@@ -174,9 +196,7 @@ uint32_t ReadMeasuredVoltageMv()
     return ADC_CALIBRATION_TABLE[
         sizeof(ADC_CALIBRATION_TABLE) / sizeof(ADC_CALIBRATION_TABLE[0]) - 1
     ].physicalVoltageMv;
-#else
-    return (static_cast<uint32_t>(averagedRaw) * ADC_FULL_SCALE_PHYSICAL_MV) / ADC_FULL_SCALE_INPUT_MV;
-#endif
+
 }
 
 void SendPositiveUdsResponse(uint8_t cmdHi, uint8_t cmdLow)
@@ -648,7 +668,9 @@ void setup()
     delay(500);
     pinMode(ADC_INPUT_PIN, INPUT);
 #if defined(ARDUINO_ARCH_ESP32)
+#if !defined(CONFIG_IDF_TARGET_ESP32S3)
     dacWrite(DAC_OUTPUT_PIN, 85); // Set DAC output to mid-scale (1.65V) for reference
+#endif
     analogReadResolution(12);
     analogSetPinAttenuation(ADC_INPUT_PIN, ADC_11db);
 #endif
@@ -657,8 +679,13 @@ void setup()
 
     Serial.print("[INIT] Servo initialized on ");
 #if defined(ARDUINO_ARCH_ESP32)
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+    Serial.println("ESP32-S3 GPIO 4");
+    Serial.println("[INIT] ADC voltage monitoring enabled on ESP32-S3 GPIO 1");
+#else
     Serial.println("ESP32 GPIO 4");
     Serial.println("[INIT] ADC voltage monitoring enabled on ESP32 GPIO 36");
+#endif
 #else
     Serial.println("ESP8266 D2");
     Serial.println("[INIT] ADC voltage monitoring enabled on ESP8266 A0");

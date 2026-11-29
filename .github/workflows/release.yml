@@ -37,3 +37,6 @@ jobs:
             .pio/build/esp32dev/firmware.bin
             .pio/build/esp32dev/bootloader.bin
             .pio/build/esp32dev/partitions.bin
+            .pio/build/esp32s3/firmware.bin
+            .pio/build/esp32s3/bootloader.bin
+            .pio/build/esp32s3/partitions.bin

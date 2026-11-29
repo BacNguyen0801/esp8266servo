@@ -19,6 +19,7 @@ set "DOWNLOAD_DIR=%~dp0downloads"
 set "ZIP_FILE=%DOWNLOAD_DIR%\firmware.zip"
 set "EXTRACT_DIR=%DOWNLOAD_DIR%\extracted"
 set "FIRMWARE_PATH=%EXTRACT_DIR%\firmware.bin"
+set "ESP32_CUSTOM_BOOTLOADER_DIR=%~dp0custom_bootloader"
 
 REM ============================================================
 REM Parse arguments
@@ -81,8 +82,11 @@ if /I "%CHIP%"=="esp8266" (
 ) else if /I "%CHIP%"=="esp32" (
     set "CHIP=esp32"
     set "ARTIFACT=esp32dev-firmware"
+) else if /I "%CHIP%"=="esp32s3" (
+    set "CHIP=esp32s3"
+    set "ARTIFACT=esp32s3-firmware"
 ) else (
-    echo ERROR: Unsupported chip %CHIP%. Use esp8266 or esp32.
+    echo ERROR: Unsupported chip %CHIP%. Use esp8266, esp32, or esp32s3.
     exit /b 1
 )
 
@@ -183,6 +187,28 @@ if /I "%CHIP%"=="esp8266" (
         write-flash ^
         0x0 ^
         "%FIRMWARE_PATH%"
+) else if /I "%CHIP%"=="esp32s3" (
+    if not exist "%ESP32_CUSTOM_BOOTLOADER_DIR%\bootloader.bin" (
+        echo ERROR: ESP32-S3 bootloader.bin not found in custom_bootloader directory: %ESP32_CUSTOM_BOOTLOADER_DIR%
+        exit /b 1
+    )
+    if not exist "%ESP32_DIR%\partitions.bin" (
+        echo ERROR: ESP32-S3 partitions.bin not found beside firmware: %ESP32_DIR%
+        exit /b 1
+    )
+
+    python -m esptool ^
+        --chip esp32s3 ^
+        --port %COM_PORT% ^
+        --baud %BAUD% ^
+        write-flash ^
+        --flash-mode dio ^
+        --flash-freq 80m ^
+        --flash-size 16MB ^
+        0x0 "%ESP32_CUSTOM_BOOTLOADER_DIR%\bootloader.bin" ^
+        0x8000 "%ESP32_DIR%\partitions.bin" ^
+        0x10000 "%FIRMWARE_PATH%"
+
 ) else (
     if not exist "%ESP32_DIR%\bootloader.bin" (
         echo ERROR: ESP32 bootloader.bin not found beside firmware: %ESP32_DIR%
@@ -237,7 +263,9 @@ echo   flash.bat -COM COM3
 echo   flash.bat -COM 3 -baud 460800
 echo   flash.bat -COM 4 -chip esp8266
 echo   flash.bat -COM 4 -chip esp32
+echo   flash.bat -COM 4 -chip esp32s3
 echo   flash.bat -COM 4 -chip esp8266 -f .pio\build\nodemcuv2\firmware.bin
 echo   flash.bat -COM 4 -chip esp32 -f .pio\build\esp32dev\firmware.bin
+echo   flash.bat -COM 4 -chip esp32s3 -f .pio\build\esp32s3\firmware.bin
 echo.
 exit /b 1

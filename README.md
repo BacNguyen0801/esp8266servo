@@ -1,8 +1,8 @@
-# ESP8266 Servo
+# ESP Servo Firmware
 
 ## Build firmware
 
-PlatformIO builds firmware for both supported boards by default:
+PlatformIO builds firmware for all supported boards by default:
 
 ```powershell
 pio run
@@ -12,15 +12,17 @@ The output binaries are separate:
 
 - ESP8266 NodeMCU: `.pio/build/nodemcuv2/firmware.bin`
 - ESP32 Dev Module: `.pio/build/esp32dev/firmware.bin`
+- ESP32-S3 DevKitC-1: `.pio/build/esp32s3/firmware.bin`
 
-To build only one target, use `pio run -e nodemcuv2` or
-`pio run -e esp32dev`.
+To build only one target, use `pio run -e nodemcuv2`,
+`pio run -e esp32dev`, or `pio run -e esp32s3`.
 
 To download and flash a firmware automatically:
 
 ```bat
 flash.bat -COM 4 -chip esp8266
 flash.bat -COM 4 -chip esp32
+flash.bat -COM 4 -chip esp32s3
 ```
 
 For a locally built ESP32 image, place `bootloader.bin` and `partitions.bin`
@@ -29,6 +31,17 @@ beside `firmware.bin` in `.pio/build/esp32dev`, then use:
 ```bat
 flash.bat -COM 4 -chip esp32 -f .pio\build\esp32dev\firmware.bin
 ```
+
+For ESP32-S3, use the matching bootloader and partition files from
+`.pio\build\esp32s3`:
+
+```bat
+flash.bat -COM 4 -chip esp32s3 -f .pio\build\esp32s3\firmware.bin
+```
+
+The ESP32 partition table in `partition.csv` reserves two application slots
+for OTA updates. The firmware must also implement an OTA update method to
+receive and install updates over the network.
 
 ## Wi-Fi connection
 

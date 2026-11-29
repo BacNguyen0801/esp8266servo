@@ -1,0 +1,7 @@
+-mlongcalls
+-fno-builtin-memcpy
+-fno-builtin-memset
+-fno-builtin-bzero
+"-specs=C:/ws/repo/esp8266servo/custom_booltoader/custom_bootloader_src/hello_world/build/specs/picolibc.specs"
+-D__PICOLIBC_ERRNO_FUNCTION=__errno
+-fno-rtti

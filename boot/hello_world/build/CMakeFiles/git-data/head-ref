@@ -1,0 +1,4 @@
+0000000000000000000000000000000000000000 af0c16c4122b31045cfe7ca9b5782d29b9bb8dde nguyen bac <nguye@BacPC.(none)> 1795097576 +0700	clone: from https://github.com/BacNguyen0801/esp8266servo.git
+af0c16c4122b31045cfe7ca9b5782d29b9bb8dde 597e2d8f310806de9966018053b057ab181b9911 BacNguyen <nguyenhuubac0801@gmail.com> 1795101153 +0700	commit: update logic to control motor: first step and consecutive steps
+597e2d8f310806de9966018053b057ab181b9911 dd555dcfd50468197ad59740b0dc5da225525be1 BacNguyen <nguyenhuubac0801@gmail.com> 1795188112 +0700	commit: Using S curver deaccelation to adjust the speed
+dd555dcfd50468197ad59740b0dc5da225525be1 1bcdfe16f26140a138ef2df96d20d18840d29ad1 BacNguyen <nguyenhuubac0801@gmail.com> 1795532958 +0700	commit: Adding calib table for voltage monitoring

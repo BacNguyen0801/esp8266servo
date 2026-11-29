@@ -8,7 +8,7 @@
 #endif
 
 #ifndef WIFI_DEFAULT_SSID
-#define WIFI_DEFAULT_SSID "Bap Family"
+#define WIFI_DEFAULT_SSID "Pixel_Bac"
 #endif
 
 #ifndef WIFI_DEFAULT_PASSWORD
@@ -34,8 +34,12 @@ bool WifiConnection::begin()
 {
     if (!LittleFS.begin())
     {
-        Serial.println("[WIFI] Failed to mount LittleFS");
-        return false;
+        Serial.println("[WIFI] LittleFS mount failed; formatting filesystem");
+        if (!LittleFS.format() || !LittleFS.begin())
+        {
+            Serial.println("[WIFI] Failed to format or mount LittleFS");
+            return false;
+        }
     }
 
     m_storageReady = true;
@@ -138,7 +142,7 @@ bool WifiConnection::connect()
     WiFi.mode(WIFI_STA);
     WiFi.begin(m_ssid.c_str(), m_password.c_str());
     m_credentialsChanged = false;
-    Serial.printf("[WIFI] Connecting to SSID: %s\n", m_ssid.c_str());
+    Serial.printf("[WIFI] Connected to SSID: %s\n", m_ssid.c_str());
     return true;
 }
 
