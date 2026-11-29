@@ -1,8 +1,9 @@
 #pragma once
 
 #include <Arduino.h>
+#include "swStorage.h"
 
-class WifiConnection
+class SwWifiConn
 {
 public:
     bool begin();
@@ -18,14 +19,17 @@ public:
     bool reconnect();
     bool isConnected() const;
     bool isChanged() const;
+    void updateConnectionStatus();
 
 private:
-    bool loadCredentials();
     bool saveCredentials();
     bool isStorageReady() const;
 
+    SwStorage m_storage;
     String m_ssid;
     String m_password;
     bool m_storageReady = false;
     bool m_credentialsChanged = false;
+    bool m_connectionPending = false;
+    uint32_t m_connectionStartedAtMs = 0;
 };

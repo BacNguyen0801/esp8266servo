@@ -43,19 +43,58 @@ The ESP32 partition table in `partition.csv` reserves two application slots
 for OTA updates. The firmware must also implement an OTA update method to
 receive and install updates over the network.
 
+## Software version DID
+
+Send the UDS-style ReadDataByIdentifier request `22 F1 81` (or the
+length-prefixed frame `03 22 F1 81`) over the serial protocol. The positive
+response is `62 F1 81` followed by three binary version bytes in
+major/minor/patch order. The current payload for version `1.0.0` is
+`01 00 00`. Version metadata is provided by `src/swVersion`.
+
 ## Wi-Fi connection
 
-The firmware's `WifiConnection` module stores credentials in LittleFS and
-automatically attempts to connect to the saved network during startup. The
-module exposes SSID/password getters and setters, plus connect, disconnect,
-reconnect, connection-status, and credential-change methods. Call `begin()`
-before using it. To seed a new device, copy `src/wifi_defaults.h.example` to
-`src/wifi_defaults.h` and set the defaults there. That local file is ignored by
-Git; on first startup the defaults are saved to LittleFS.
+The `SwWifiConn` module manages Wi-Fi connections, while `SwStorage` persists
+credentials in LittleFS. On first startup, default credentials are saved to
+LittleFS.
 
-## Build and sign the Windows EXE
+## UDS firmware update
 
-The repo includes a signed-build flow for the packaged Windows app.
+The ESP32 updater writes a `.bin` application image to the inactive OTA
+partition using the ESP-IDF OTA APIs included with the Arduino ESP32 framework.
+The configured OTA slots are `app0` and `app1`; the image must fit in one slot.
+`esp_ota_end()` validates the completed image (including its Secure Boot
+signature when Secure Boot is enabled), and the verified slot is selected for
+the next boot. The Python UI then sends `11 01` and waits for `51 01` before
+the ECU reboots.
+
+The Python UI's **Firmware Update** tab performs this sequence:
+
+1. `10 02` programming session.
+2. `31 01 FF01` programming dependency check.
+3. `31 01 FF00` erase the inactive OTA slot.
+4. `34 00 44 00 00 00 00 <image-size-32-bit-big-endian>` request download.
+5. `36 <block-counter> <up-to-4096-image-bytes>` transfer blocks.
+6. `37` transfer exit.
+7. `31 01 FF02` verify the image and select the OTA slot.
+8. `11 01` reset the ECU after receiving the `51 01` response.
+
+The download address is currently required to be zero because the OTA API
+chooses the inactive application partition. The `74` response advertises a
+maximum TransferData request length of 4098 bytes: the UDS SID and block
+counter plus up to 4096 firmware bytes. Block counters start at 1 and wrap
+after `FF`.
+
+This project carries UDS service messages directly over its existing UART
+protocol; it does not implement ISO-TP/CAN. The TransferData message length is
+derived from the image size in RequestDownload and the 4096-byte block limit.
+SecurityAccess (`27`) is intentionally omitted in this initial development
+implementation; do not expose the programming UART to untrusted users or use
+this configuration as a production security boundary.
+
+The `SwMotor` module owns servo setup, direction and voltage-target control,
+and ADC voltage monitoring.
+
+## Build the Windows EXE
 
 ### Build only
 
@@ -63,25 +102,15 @@ The repo includes a signed-build flow for the packaged Windows app.
 build_eMotor.bat
 ```
 
-This builds the PyInstaller EXE and then attempts to sign it if a certificate is configured.
-
-### Sign the built EXE manually
+Install the build dependencies into the Python selected by the script:
 
 ```powershell
-set SIGN_CERT_PATH=C:\certs\mycert.pfx
-set SIGN_CERT_PASSWORD=your-password
-call sign_eMotor.bat dist\eMotor.exe
+py -3 -m pip install pyinstaller PyQt5 pyserial
 ```
 
-Or by certificate subject:
+The build bundles PyQt5 (including Qt Serial Port) and pyserial into
+`dist\eMotor.exe`. It does not sign the EXE; Smart App Control may block a new
+unsigned build because it has no established reputation. Signing with a
+trusted code-signing certificate can improve reputation, but does not bypass
+organization-managed application-control policies.
 
-```powershell
-set SIGN_CERT_SUBJECT="My Company Code Signing"
-call sign_eMotor.bat dist\eMotor.exe
-```
-
-### Notes
-
-- If `signtool.exe` is not installed, the build still completes but signing is skipped.
-- If no certificate is configured, the batch file prints the required setup steps.
-- On a managed Windows machine, an enterprise application-control policy may still block an unsigned or unapproved binary even after a successful build.
