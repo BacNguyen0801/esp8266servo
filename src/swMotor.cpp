@@ -71,8 +71,8 @@ constexpr AdcCalibrationPoint ADC_CALIBRATION_TABLE[] = {
 
 constexpr uint16_t PULSE_MOTOR_TABLE_REFERENCE[24] = {
     0, 35, 49, 65, 85,
-    109, 136, 166, 199, 233, 269,
-    307, 500, 500, 500, 500, 500,
+    109, 109, 109, 199, 199, 199,
+    199, 500, 500, 500, 500, 500,
     500, 500, 500, 500, 500, 500, 500
 };
 }
